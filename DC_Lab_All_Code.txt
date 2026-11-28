@@ -1,0 +1,215 @@
+=====================================================================
+ DATA COMMUNICATION LAB - ALL MATLAB CODE (Problems #1 to #5)
+ Copy one problem at a time into a MATLAB script and press Run.
+=====================================================================
+
+
+=====================================================================
+ #1: AMPLITUDE MODULATION (AM)
+=====================================================================
+clear; clc; close all;
+
+% (a) parameters
+fm = 100;          % message frequency (Hz)
+fc = 1000;         % carrier frequency (Hz)
+fs = 10000;        % sampling frequency (Hz)
+mu = 0.5;          % modulation index
+Am = 1;            % message amplitude (assumed 1 V)
+Ac = 1;            % carrier amplitude (assumed 1 V)
+
+t = 0 : 1/fs : 0.03;               % time vector (3 message cycles)
+m = Am * cos(2*pi*fm*t);           % message signal
+c = Ac * cos(2*pi*fc*t);           % carrier signal
+
+% (b) AM signal
+s = Ac * (1 + mu*m) .* c;
+
+figure(1);
+subplot(3,1,1); plot(t, m, 'b');
+title('Message Signal'); xlabel('Time (s)'); ylabel('Amplitude'); grid on;
+
+subplot(3,1,2); plot(t, c, 'r');
+title('Carrier Signal'); xlabel('Time (s)'); ylabel('Amplitude'); grid on;
+
+subplot(3,1,3); plot(t, s, 'k');
+title('AM Modulated Signal'); xlabel('Time (s)'); ylabel('Amplitude'); grid on;
+
+% (c) envelope
+env = Ac * (1 + mu*m);
+hold on;
+plot(t,  env, 'g--', 'LineWidth', 1.5);
+plot(t, -env, 'g--', 'LineWidth', 1.5);
+legend('AM signal', 'Envelope');
+hold off;
+
+% Answer (c): envelope = Ac*(1+mu*m(t)); same shape as the message;
+% varies between Ac*(1-mu)=0.5 and Ac*(1+mu)=1.5.
+
+
+=====================================================================
+ #2: FREQUENCY MODULATION (FM)
+=====================================================================
+clear; clc; close all;
+
+% (a) parameters
+fm = 100;  fc = 1000;  fs = 10000;
+kf = 200;                          % frequency sensitivity (Hz/V)
+t  = 0 : 1/fs : 0.03;
+
+m = cos(2*pi*fm*t);                % message (amplitude 1 V)
+c = cos(2*pi*fc*t);                % carrier
+
+% FM signal: phase uses the integral of m, done with cumsum/fs
+s = cos(2*pi*fc*t + 2*pi*kf*cumsum(m)/fs);
+
+% (b) plots
+figure(2);
+subplot(3,1,1); plot(t, m); title('Message Signal');
+xlabel('Time (s)'); ylabel('Amplitude'); grid on;
+
+subplot(3,1,2); plot(t, c); title('Carrier Signal');
+xlabel('Time (s)'); ylabel('Amplitude'); grid on;
+
+subplot(3,1,3); plot(t, s); title('FM Modulated Signal');
+xlabel('Time (s)'); ylabel('Amplitude'); grid on;
+
+% Answer (c): instantaneous frequency = fc + kf*m(t). It rises to
+% 1200 Hz when m(t)=+1 and falls to 800 Hz when m(t)=-1. Amplitude
+% stays constant; only the frequency follows the message.
+
+
+=====================================================================
+ #3: PHASE MODULATION (PM)
+=====================================================================
+clear; clc; close all;
+
+% (a) parameters
+fm = 100;  fc = 1000;  fs = 10000;
+kp = 2;                            % phase sensitivity (rad/V)
+t  = 0 : 1/fs : 0.03;
+
+m = cos(2*pi*fm*t);                % message
+s = cos(2*pi*fc*t + kp*m);         % PM signal
+
+% (b) separate subplots
+figure(3);
+subplot(2,1,1); plot(t, m); title('Message Signal');
+xlabel('Time (s)'); ylabel('Amplitude'); grid on;
+
+subplot(2,1,2); plot(t, s); title('PM Modulated Signal');
+xlabel('Time (s)'); ylabel('Amplitude'); grid on;
+
+% Answer (c): in PM the carrier phase changes in direct proportion to
+% m(t). In FM the carrier frequency changes in proportion to m(t), i.e.
+% the phase follows the integral of m(t). Amplitude is constant in both.
+
+
+=====================================================================
+ #4: PULSE CODE MODULATION (PCM)
+=====================================================================
+clear; clc; close all;
+
+A  = 1;       % amplitude (V)
+fm = 100;     % message frequency (Hz)
+fs = 1000;    % sampling frequency (Hz)
+n  = 3;       % number of bits
+L  = 2^n;     % number of levels = 8
+
+% (a) analog signal (fine time step so it looks smooth)
+t_analog = 0 : 1/100000 : 0.02;
+m_analog = A * sin(2*pi*fm*t_analog);
+
+figure(4);
+subplot(3,1,1); plot(t_analog, m_analog);
+title('Analog Message Signal'); ylabel('Amplitude'); grid on;
+
+% (b) uniform sampling
+ts = 0 : 1/fs : 0.02;
+ms = A * sin(2*pi*fm*ts);
+
+subplot(3,1,2); stem(ts, ms, 'filled');
+title('Sampled Signal'); ylabel('Amplitude'); grid on;
+
+% (c) 3-bit quantization (8 levels between -A and +A)
+step = 2*A / L;                          % 0.25 V
+idx  = floor((ms + A) / step);           % level index 0..7
+idx(idx == L) = L - 1;                   % keep the +A peak in the top level
+mq   = -A + (idx + 0.5) * step;          % quantized value (middle of level)
+
+subplot(3,1,3); stem(ts, mq, 'filled');
+title('Quantized Signal (3 bits)'); xlabel('Time (s)');
+ylabel('Amplitude'); grid on;
+
+% (d) binary PCM sequence
+bits = dec2bin(idx, n);                  % each sample -> 3-bit string
+disp('Sample  Level  Binary');
+for k = 1:length(idx)
+    fprintf('%4d  %5d   %s\n', k, idx(k), bits(k,:));
+end
+pcm_stream = reshape(bits.', 1, []);     % join all codes into one string
+disp('PCM bit stream:');
+disp(pcm_stream);
+
+
+=====================================================================
+ #5: DELTA MODULATION (DM)
+=====================================================================
+clear; clc; close all;
+
+A     = 1;      % amplitude (V)
+fm    = 100;    % message frequency (Hz)
+fs    = 1000;   % sampling frequency (Hz)
+delta = 0.2;    % step size (V)
+
+% (a) message signal
+t = 0 : 1/fs : 0.02;
+m = A * sin(2*pi*fm*t);
+N = length(m);
+
+figure(5);
+subplot(2,1,1); plot(t, m, 'b-o');
+title('Message Signal'); xlabel('Time (s)'); ylabel('Amplitude'); grid on;
+
+% (b) delta modulator
+bits = zeros(1, N);        % output binary sequence
+xq   = zeros(1, N);        % staircase inside the modulator
+prev = 0;                  % previous reconstructed sample
+
+for k = 1:N
+    if m(k) >= prev
+        bits(k) = 1;               % step up
+        xq(k)   = prev + delta;
+    else
+        bits(k) = 0;               % step down
+        xq(k)   = prev - delta;
+    end
+    prev = xq(k);
+end
+
+disp('Delta modulator output bits:');
+disp(bits);
+
+% (c) delta demodulator
+y    = zeros(1, N);
+prev = 0;
+for k = 1:N
+    if bits(k) == 1
+        y(k) = prev + delta;
+    else
+        y(k) = prev - delta;
+    end
+    prev = y(k);
+end
+
+% (d) original vs reconstructed in the same figure
+subplot(2,1,2);
+plot(t, m, 'b-o'); hold on;
+stairs(t, y, 'r', 'LineWidth', 1.5);
+legend('Original', 'Reconstructed');
+title('Original vs Reconstructed'); xlabel('Time (s)');
+ylabel('Amplitude'); grid on; hold off;
+
+% Comparison: the staircase follows the signal but lags on steep parts
+% (slope overload: max slope per sample = 2*pi*fm*A/fs = 0.63 V > delta
+% = 0.2 V) and zigzags on flat parts (granular noise). A larger delta
+% reduces slope overload but increases granular noise.
